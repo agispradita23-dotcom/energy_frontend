@@ -4,6 +4,9 @@ import DailyHistoryChart from './components/DailyHistoryChart'
 import PredictionChart from './components/PredictionChart'
 import { ambilRiwayatHarian, ambilPrediksi } from './api'
 
+// Tarif asumsi per kWh (bukan klaim penghematan tagihan). Sumber tarif dicantumkan di laporan.
+const TARIF_PER_KWH = Number(import.meta.env.VITE_TARIF_PER_KWH) || 1352
+
 export default function App() {
   const [riwayatData, setRiwayatData] = useState([])
   const [prediksiData, setPrediksiData] = useState([])
@@ -12,52 +15,47 @@ export default function App() {
   const [totalKwh, setTotalKwh] = useState(0)
   const [estimasiBiaya, setEstimasiBiaya] = useState(0)
   const [rataRataKwh, setRataRataKwh] = useState(0)
-  const [prediksiBesok, setPrediksiBesok] = useState(0)
+  const [prediksiBesok, setPrediksiBesok] = useState(null)
 
-    useEffect(() => {
-    // KOREKSI: Tambahkan parameter 45 hari agar menarik rentang data dummy Anda secara utuh
-    ambilRiwayatHarian(45)
+  useEffect(() => {
+    // Riwayat harian: backend mengembalikan hari TERBARU (urut lama ke baru).
+    // Nilai konsumsi bernilai null untuk hari tidak sah. Hari itu tidak ikut dijumlahkan
+    // dan tidak pernah dianggap nol.
+    ambilRiwayatHarian(60)
       .then((data) => {
         if (data && Array.isArray(data)) {
-          // Dapatkan string tanggal hari ini dalam format lokal (YYYY-MM-DD)
-          const hariIni = new Date().toISOString().split('T')[0];
+          // Tanggal hari ini menurut WIB (bukan UTC), format YYYY-MM-DD
+          const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
 
-          // FILTER: Hanya gunakan data yang tanggalnya BUKAN hari ini
-          const dataSelesai = data.filter(item => item.tanggal !== hariIni);
+          // Hanya hari yang sudah selesai
+          const dataSelesai = data.filter((item) => item.tanggal !== hariIni)
+          setRiwayatData(dataSelesai)
 
-          setRiwayatData(dataSelesai); // Render grafik hanya dari hari yang sudah selesai
-      
-          // Hitung Total kWh dari data yang sudah difilter bersih
-          const total = dataSelesai.reduce((sum, item) => sum + (Number(item.konsumsi_kwh) || 0), 0);
-          setTotalKwh(total);
+          // Ringkasan dihitung hanya dari hari sah
+          const hariSah = dataSelesai.filter((item) => item.sah === 1 && item.konsumsi_kwh != null)
+          const total = hariSah.reduce((sum, item) => sum + Number(item.konsumsi_kwh), 0)
+          setTotalKwh(total)
 
-          // Hitung Estimasi Biaya (Tarif 900 VA Non-Subsidi)
-          setEstimasiBiaya(total * 1352);
+          // Estimasi biaya memakai tarif asumsi (ubah lewat VITE_TARIF_PER_KWH)
+          setEstimasiBiaya(total * TARIF_PER_KWH)
 
-          // Hitung Rata-rata Harian yang valid
-          const rataRata = dataSelesai.length > 0 ? total / dataSelesai.length : 0;
-          setRataRataKwh(rataRata);
-       }
+          setRataRataKwh(hariSah.length > 0 ? total / hariSah.length : 0)
+        }
       })
+      .catch((err) => console.error('Gagal memuat riwayat untuk dashboard:', err))
 
-      .catch((err) => console.error("Gagal memuat riwayat untuk dashboard:", err))
-
-    // 2. Tarik data prediksi untuk mengambil nilai H+1
+    // Prediksi: ambil nilai H+1 dari batch terbaru
     ambilPrediksi()
       .then((data) => {
         if (data && Array.isArray(data)) {
           setPrediksiData(data)
-          
           const besok = data.find((item) => item.horizon === 1)
-          if (besok) {
-            const nilaiBesok = besok.prediksi_daya ?? besok.prediksi_kwh ?? besok.nilai_prediksi ?? besok.prediksi_energi ?? besok.nilai
-            setPrediksiBesok(Number(nilaiBesok) || 0)
-          }
+          const nilai = besok ? Number(besok.prediksi_kwh) : NaN
+          setPrediksiBesok(Number.isFinite(nilai) ? nilai : null)
         }
       })
-      .catch((err) => console.error("Gagal memuat prediksi untuk dashboard:", err))
+      .catch((err) => console.error('Gagal memuat prediksi untuk dashboard:', err))
   }, [])
-
 
   return (
     <div className="container">
@@ -76,7 +74,7 @@ export default function App() {
         </div>
 
         <div className="summary-card">
-          <p className="card-label">Estimasi Biaya (PLN)</p>
+          <p className="card-label">Estimasi Biaya (asumsi tarif)</p>
           <p className="card-value">
             Rp {estimasiBiaya.toLocaleString('id-ID', { maximumFractionDigits: 0 })}
           </p>
@@ -92,7 +90,7 @@ export default function App() {
         <div className="summary-card highlight">
           <p className="card-label">Prediksi Besok (H+1)</p>
           <p className="card-value">
-            {prediksiBesok.toFixed(4)} <span className="card-unit">kWh</span>
+            {prediksiBesok == null ? '-' : prediksiBesok.toFixed(4)} <span className="card-unit">kWh</span>
           </p>
         </div>
       </div>

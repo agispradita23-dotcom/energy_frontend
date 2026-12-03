@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ambilPembacaanTerakhir } from '../api'
 
-const REFRESH_MS = 5000 // polling ringan setiap 5 detik
+// Data baru masuk setiap 60 detik dari ESP32, sehingga polling 5 detik hanya
+// memboroskan kuota Request Units TiDB. 30 detik cukup (paling lama sekitar 30 detik
+// setelah data baru tiba) dan polling berhenti saat tab tidak sedang dilihat.
+const REFRESH_MS = 30000
 
 // Definisi kolom pembacaan: field mentah dari backend -> label & format tampilan.
 // Dipisah dari JSX agar mudah disesuaikan tanpa menyentuh struktur render.
@@ -37,11 +40,17 @@ export default function LiveReadings({ onStatusChange }) {
       }
     }
 
+    function muatJikaTerlihat() {
+      if (document.visibilityState === 'visible') muatData()
+    }
+
     muatData()
-    const interval = setInterval(muatData, REFRESH_MS)
+    const interval = setInterval(muatJikaTerlihat, REFRESH_MS)
+    document.addEventListener('visibilitychange', muatJikaTerlihat)
     return () => {
       batal = true
       clearInterval(interval)
+      document.removeEventListener('visibilitychange', muatJikaTerlihat)
     }
   }, [onStatusChange])
 

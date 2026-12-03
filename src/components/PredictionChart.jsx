@@ -50,16 +50,10 @@ export default function PredictionChart() {
     )
   }
 
- const dataGrafik = data.map((d) => {
-  // Sistem otomatis mencari nama kolom apa pun yang dikirim oleh backend Anda
-  const nilaiMentah = d.prediksi_daya ?? d.prediksi_kwh ?? d.nilai_prediksi ?? d.prediksi_energi ?? d.nilai;
-  
-  return {
-    hari: `H+${d.horizon}`,
-    // Memaksa data menjadi tipe Number (Float) agar garis Recharts langsung meliuk muncul
-    kwh: Number(nilaiMentah) || 0, 
-  };
-})
+ // Kolom dari backend: prediksi_kwh. Nilai yang tidak valid dibuang, tidak diubah menjadi nol.
+ const dataGrafik = data
+  .map((d) => ({ hari: `H+${d.horizon}`, kwh: Number(d.prediksi_kwh) }))
+  .filter((d) => Number.isFinite(d.kwh))
 
   return (
     <div className="panel">
