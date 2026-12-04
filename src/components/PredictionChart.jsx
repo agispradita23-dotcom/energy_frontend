@@ -43,8 +43,8 @@ export default function PredictionChart() {
       <div className="panel">
         <p className="panel-title">Prediksi 15 hari ke depan (WMA-7)</p>
         <div className="state-message">
-          Belum ada prediksi tersimpan. Prediksi membutuhkan minimal 7 hari
-          data historis.
+          Belum ada prediksi tersimpan. Prediksi membutuhkan 7 hari sah berurutan
+          yang berakhir kemarin (WIB).
         </div>
       </div>
     )

@@ -26,8 +26,8 @@ export default function DailyHistoryChart({ data }) {
       <div className="panel">
         <p className="panel-title">Konsumsi harian</p>
         <div className="state-message">
-          Belum ada data agregasi harian. Jalankan endpoint agregasi
-          (POST /api/energy/daily/compute) setelah data mentah terkumpul.
+          Belum ada data agregasi harian. Agregasi berjalan otomatis setiap dini hari
+          (pukul 00.00 sampai 00.59 WIB) untuk hari kalender yang sudah selesai.
         </div>
       </div>
     )
