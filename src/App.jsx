@@ -1,108 +1,67 @@
 import { useEffect, useState } from 'react'
-import LiveReadings from './components/LiveReadings'
-import DailyHistoryChart from './components/DailyHistoryChart'
-import PredictionChart from './components/PredictionChart'
-import { ambilRiwayatHarian, ambilPrediksi } from './api'
+import Live from './components/Live'
+import Timeline from './components/Timeline'
+import ForecastTable from './components/ForecastTable'
+import { ambilRiwayatHarian, ambilPrediksi, DEVICE_ID } from './api'
+import { TARIF, rp, kwh, hariIniWIB, tgl } from './util'
 
-// Tarif asumsi per kWh (bukan klaim penghematan tagihan). Sumber tarif dicantumkan di laporan.
-const TARIF_PER_KWH = Number(import.meta.env.VITE_TARIF_PER_KWH) || 1352
+function Kpi({ label, nilai, unit, sub, tone }) {
+  return (
+    <div className={'kpi ' + (tone || '')}>
+      <p className="label">{label}</p>
+      <p className="kpi-val">{nilai}{unit && <small>{unit}</small>}</p>
+      <p className="kpi-sub">{sub}</p>
+    </div>
+  )
+}
 
 export default function App() {
-  const [riwayatData, setRiwayatData] = useState([])
-  const [prediksiData, setPrediksiData] = useState([])
-
-  // State untuk metrik ringkasan dashboard
-  const [totalKwh, setTotalKwh] = useState(0)
-  const [estimasiBiaya, setEstimasiBiaya] = useState(0)
-  const [rataRataKwh, setRataRataKwh] = useState(0)
-  const [prediksiBesok, setPrediksiBesok] = useState(null)
+  const [riwayat, setRiwayat] = useState([])
+  const [prediksi, setPrediksi] = useState([])
+  const [galat, setGalat] = useState(null)
+  const hariIni = hariIniWIB()
 
   useEffect(() => {
-    // Riwayat harian: backend mengembalikan hari TERBARU (urut lama ke baru).
-    // Nilai konsumsi bernilai null untuk hari tidak sah. Hari itu tidak ikut dijumlahkan
-    // dan tidak pernah dianggap nol.
-    ambilRiwayatHarian(60)
-      .then((data) => {
-        if (data && Array.isArray(data)) {
-          // Tanggal hari ini menurut WIB (bukan UTC), format YYYY-MM-DD
-          const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+    // Hanya hari yang sudah selesai; hari tidak sah (konsumsi null) tidak dijumlahkan dan tidak dianggap nol
+    ambilRiwayatHarian(60).then((d) => setRiwayat(d.filter((x) => x.tanggal !== hariIni))).catch((e) => setGalat(e.message))
+    ambilPrediksi().then(setPrediksi).catch((e) => setGalat(e.message))
+  }, [hariIni])
 
-          // Hanya hari yang sudah selesai
-          const dataSelesai = data.filter((item) => item.tanggal !== hariIni)
-          setRiwayatData(dataSelesai)
-
-          // Ringkasan dihitung hanya dari hari sah
-          const hariSah = dataSelesai.filter((item) => item.sah === 1 && item.konsumsi_kwh != null)
-          const total = hariSah.reduce((sum, item) => sum + Number(item.konsumsi_kwh), 0)
-          setTotalKwh(total)
-
-          // Estimasi biaya memakai tarif asumsi (ubah lewat VITE_TARIF_PER_KWH)
-          setEstimasiBiaya(total * TARIF_PER_KWH)
-
-          setRataRataKwh(hariSah.length > 0 ? total / hariSah.length : 0)
-        }
-      })
-      .catch((err) => console.error('Gagal memuat riwayat untuk dashboard:', err))
-
-    // Prediksi: ambil nilai H+1 dari batch terbaru
-    ambilPrediksi()
-      .then((data) => {
-        if (data && Array.isArray(data)) {
-          setPrediksiData(data)
-          const besok = data.find((item) => item.horizon === 1)
-          const nilai = besok ? Number(besok.prediksi_kwh) : NaN
-          setPrediksiBesok(Number.isFinite(nilai) ? nilai : null)
-        }
-      })
-      .catch((err) => console.error('Gagal memuat prediksi untuk dashboard:', err))
-  }, [])
+  const sah = riwayat.filter((d) => d.sah === 1 && d.konsumsi_kwh != null)
+  const total = sah.reduce((a, d) => a + Number(d.konsumsi_kwh), 0)
+  const rata = sah.length ? total / sah.length : null
+  const h1 = prediksi.find((p) => p.horizon === 1)
+  const total15 = prediksi.reduce((a, p) => a + Number(p.prediksi_kwh), 0)
+  const labelH1 = h1 ? (h1.tanggal_target === hariIni ? 'hari ini' : tgl(h1.tanggal_target, { weekday: 'long', day: 'numeric', month: 'short' })) : null
 
   return (
-    <div className="container">
-      <header className="header">
-        <h1 className="header-title">Energy Monitor</h1>
-        <p className="header-subtitle">esp32-01</p>
+    <div className="shell">
+      <header className="top">
+        <div>
+          <h1>Monitoring Energi Rumah Tangga</h1>
+          <p className="muted">Perangkat {DEVICE_ID}, sensor PZEM-004T, data dikirim tiap 60 detik</p>
+        </div>
       </header>
 
-      {/* Tambahan Komponen: Baris Kartu Informasi Ringkasan KPI Dashboard */}
-      <div className="dashboard-summary-grid">
-        <div className="summary-card">
-          <p className="card-label">Total Konsumsi Energi</p>
-          <p className="card-value">
-            {totalKwh.toFixed(4)} <span className="card-unit">kWh</span>
-          </p>
-        </div>
+      {galat && <div className="alert">Sebagian data gagal dimuat: {galat}. Periksa koneksi backend lalu muat ulang halaman.</div>}
 
-        <div className="summary-card">
-          <p className="card-label">Estimasi Biaya (asumsi tarif)</p>
-          <p className="card-value">
-            Rp {estimasiBiaya.toLocaleString('id-ID', { maximumFractionDigits: 0 })}
-          </p>
-        </div>
+      <Live />
 
-        <div className="summary-card">
-          <p className="card-label">Rata-rata Konsumsi</p>
-          <p className="card-value">
-            {rataRataKwh.toFixed(4)} <span className="card-unit">kWh/hari</span>
-          </p>
-        </div>
+      <section className="kpis">
+        <Kpi label="Konsumsi tercatat" nilai={kwh(total, 2)} unit="kWh" sub={`${rp(total * TARIF)} dari ${sah.length} hari sah`} />
+        <Kpi label="Rata-rata harian" nilai={rata == null ? '-' : kwh(rata, 2)} unit={rata == null ? '' : 'kWh'} sub={rata == null ? 'Menunggu hari sah pertama' : `Sekitar ${rp(rata * TARIF)} per hari`} />
+        <Kpi tone="amber" label="Prediksi H+1" nilai={h1 ? kwh(h1.prediksi_kwh, 2) : '-'} unit={h1 ? 'kWh' : ''} sub={h1 ? `Untuk ${labelH1}` : 'Butuh 7 hari sah berurutan'} />
+        <Kpi tone="amber" label="Prediksi 15 hari" nilai={prediksi.length ? kwh(total15, 1) : '-'} unit={prediksi.length ? 'kWh' : ''} sub={prediksi.length ? `Sekitar ${rp(total15 * TARIF)}` : 'Belum dihitung'} />
+      </section>
 
-        <div className="summary-card highlight">
-          <p className="card-label">Prediksi Besok (H+1)</p>
-          <p className="card-value">
-            {prediksiBesok == null ? '-' : prediksiBesok.toFixed(4)} <span className="card-unit">kWh</span>
-          </p>
-        </div>
+      <div className="split">
+        <Timeline riwayat={riwayat} prediksi={prediksi} hariIni={hariIni} />
+        <ForecastTable prediksi={prediksi} hariIni={hariIni} />
       </div>
 
-      {/* Grid Monitor Sensor Utama */}
-      <LiveReadings />
-
-      {/* Grid Dua Visualisasi Grafik */}
-      <div className="charts-grid">
-        <DailyHistoryChart data={riwayatData} />
-        <PredictionChart data={prediksiData} />
-      </div>
+      <footer className="foot">
+        WMA-7 memberi bobot 1 sampai 7 pada tujuh hari sah terakhir (terbaru berbobot paling besar), lalu memprediksi secara rekursif. Hari sah berarti pembacaan akhir hari tercatat paling lama 5 menit sebelum pukul 24.00 WIB dan register tidak menurun. Biaya memakai tarif asumsi, bukan tagihan resmi.
+      </footer>
     </div>
   )
 }

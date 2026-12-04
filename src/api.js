@@ -42,4 +42,9 @@ export async function ambilPrediksi() {
 return Array.isArray(respons) ? respons : (respons?.data && Array.isArray(respons.data) ? respons.data : []);
 }
 
+/** Riwayat pembacaan mentah terbaru (urut baru ke lama) untuk grafik langsung. */
+export function ambilPembacaan(limit = 60) {
+  return ambilJSON(`${BASE_URL}/api/energy/latest?device_id=${DEVICE_ID}&limit=${limit}`)
+}
+
 export { DEVICE_ID }
