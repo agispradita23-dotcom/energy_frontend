@@ -31,6 +31,8 @@ function Gauge({ g, nilai }) {
   )
 }
 
+const umur = (d) => d < 60 ? `${d} detik lalu` : d < 3600 ? `${Math.floor(d / 60)} menit lalu` : d < 86400 ? `${Math.floor(d / 3600)} jam ${Math.floor((d % 3600) / 60)} menit lalu` : `${Math.floor(d / 86400)} hari lalu`
+
 function Status({ terakhir, error }) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
@@ -38,13 +40,15 @@ function Status({ terakhir, error }) {
   if (!terakhir) return <span className="chip"><i />Menunggu data</span>
   const detik = Math.max(0, Math.round((now - terakhir) / 1000))
   const hidup = detik < 180
-  const teks = detik < 60 ? `${detik} detik lalu` : `${Math.floor(detik / 60)} menit lalu`
+  const teks = umur(detik)
   return <span className={'chip ' + (hidup ? 'on' : 'off')}><i />{hidup ? 'ESP32 online' : 'ESP32 tidak mengirim'}, data {teks}</span>
 }
 
 export default function Live() {
   const [data, setData] = useState([]) // lama -> baru
   const [error, setError] = useState(null)
+  const [, setN] = useState(0)
+  useEffect(() => { const t = setInterval(() => setN((n) => n + 1), 10000); return () => clearInterval(t) }, [])
 
   useEffect(() => {
     let batal = false
@@ -59,22 +63,42 @@ export default function Live() {
   }, [])
 
   const now = data[data.length - 1]
+  const basi = now && Date.now() - waktuUTC(now.recorded_at).getTime() > 180000
   const seri = data.map((d) => ({ t: jam(waktuUTC(d.recorded_at)), w: Number(d.daya_aktif) }))
   const rata = seri.length ? seri.reduce((a, d) => a + d.w, 0) / seri.length : 0
   const puncak = seri.length ? Math.max(...seri.map((d) => d.w)) : 0
+
+  if (!now) {
+    return (
+      <section className="hero solo">
+        <div className="hero-main">
+          <div className="hero-head">
+            <p className="label">Daya aktif saat ini</p>
+            <Status terakhir={null} error={error} />
+          </div>
+          <div className="empty">
+            <p className="empty-title">{error ? 'Tidak dapat memuat pembacaan' : 'Belum ada pembacaan masuk'}</p>
+            <p>{error || 'Nyalakan ESP32 dan pastikan terhubung ke WiFi. Pembacaan pertama muncul dalam sekitar satu menit.'}</p>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className="hero">
       <div className="hero-main">
         <div className="hero-head">
-          <p className="label">Daya aktif saat ini</p>
-          <Status terakhir={now && waktuUTC(now.recorded_at).getTime()} error={error} />
+          <p className="label">{basi ? 'Pembacaan terakhir' : 'Daya aktif saat ini'}</p>
+          <Status terakhir={waktuUTC(now.recorded_at).getTime()} error={error} />
         </div>
-        <p className="big">{now ? Number(now.daya_aktif).toFixed(1) : '-'}<small>W</small></p>
+        <p className={'big' + (basi ? ' stale' : '')}>{Number(now.daya_aktif).toFixed(1)}<small>W</small></p>
         <p className="hero-sub">
-          {now ? `Rata-rata ${rata.toFixed(1)} W dan puncak ${puncak.toFixed(1)} W dalam ${seri.length} pembacaan terakhir` : (error || 'Belum ada pembacaan masuk')}
+          {basi
+            ? 'Perangkat berhenti mengirim data, jadi nilai ini bukan kondisi saat ini.'
+            : `Rata-rata ${rata.toFixed(1)} W dan puncak ${puncak.toFixed(1)} W dalam ${seri.length} pembacaan terakhir`}
         </p>
-        <div className="live-chart">
+        <div className={'live-chart' + (basi ? ' stale' : '')}>
           <ResponsiveContainer width="100%" height={150}>
             <AreaChart data={seri} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
               <XAxis dataKey="t" tick={{ fill: '#8d9ab0', fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={48} />
@@ -86,14 +110,12 @@ export default function Live() {
           </ResponsiveContainer>
         </div>
       </div>
-      <div className="hero-side">
-        {now && GAUGE.map((g) => <Gauge key={g.k} g={g} nilai={Number(now[g.k])} />)}
-        {now && (
-          <div className="pair">
-            <div><span>Arus</span><b>{Number(now.arus).toFixed(3)}<small>A</small></b></div>
-            <div><span>Register kWh meter</span><b>{Number(now.energi).toFixed(3)}<small>kWh</small></b></div>
-          </div>
-        )}
+      <div className={'hero-side' + (basi ? ' stale' : '')}>
+        {GAUGE.map((g) => <Gauge key={g.k} g={g} nilai={Number(now[g.k])} />)}
+        <div className="pair">
+          <div><span>Arus</span><b>{Number(now.arus).toFixed(3)}<small>A</small></b></div>
+          <div><span>Register kWh meter</span><b>{Number(now.energi).toFixed(3)}<small>kWh</small></b></div>
+        </div>
       </div>
     </section>
   )

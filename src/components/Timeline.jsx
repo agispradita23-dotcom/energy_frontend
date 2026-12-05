@@ -26,6 +26,7 @@ export default function Timeline({ riwayat, prediksi, hariIni }) {
   const dasar = prediksi[0]?.tanggal_dasar
   const sambung = rows.find((r) => r.t === dasar && r.aktual != null) // sambungkan garis aktual ke prediksi
   if (sambung) sambung.prediksi = sambung.aktual
+  const adaTitik = rows.some((r) => r.aktual != null || r.prediksi != null)
   const adaHariIni = rows.some((r) => r.t === hariIni)
 
   return (
@@ -42,10 +43,12 @@ export default function Timeline({ riwayat, prediksi, hariIni }) {
         </div>
       </div>
 
-      {rows.length === 0 ? (
+      {!adaTitik ? (
         <div className="empty">
-          <p className="empty-title">Belum ada data harian</p>
-          <p>Agregasi berjalan otomatis setiap dini hari (00.00 sampai 00.59 WIB) untuk hari kalender yang sudah selesai.</p>
+          <p className="empty-title">{hist.length ? 'Belum ada hari yang sah' : 'Belum ada data harian'}</p>
+          <p>{hist.length
+            ? `${hist.length} hari sudah terekam, tetapi belum memenuhi syarat sah. Hari pertama selalu belum sah karena belum ada pembacaan hari sebelumnya.`
+            : 'Agregasi berjalan otomatis setiap dini hari (00.00 sampai 00.59 WIB) untuk hari kalender yang sudah selesai.'}</p>
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={300}>
@@ -54,6 +57,7 @@ export default function Timeline({ riwayat, prediksi, hariIni }) {
             <XAxis dataKey="t" tick={AX} tickFormatter={(s) => tgl(s)} tickLine={false} axisLine={{ stroke: '#26334d' }} minTickGap={28} />
             <YAxis tick={AX} tickLine={false} axisLine={false} width={44} unit="" />
             <Tooltip
+              cursor={{ stroke: '#3a4a69' }}
               contentStyle={{ background: '#121c30', border: '1px solid #26334d', borderRadius: 8, fontSize: 12 }}
               labelFormatter={(s) => tgl(s, { weekday: 'long', day: 'numeric', month: 'long' })}
               formatter={(v, n) => [`${kwh(v, 3)} kWh`, n === 'aktual' ? 'Aktual' : 'Prediksi']} labelStyle={{ color: '#8d9ab0' }} />

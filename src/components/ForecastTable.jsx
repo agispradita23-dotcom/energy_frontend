@@ -1,10 +1,21 @@
-import { tgl, kwh, rp, TARIF, geserHari } from '../util'
+import { tgl, kwh, rp, TARIF } from '../util'
 
 export default function ForecastTable({ prediksi, hariIni }) {
   const ada = prediksi.length > 0
-  const baris = ada
-    ? prediksi.map((p) => ({ h: p.horizon, t: p.tanggal_target, v: Number(p.prediksi_kwh) }))
-    : Array.from({ length: 15 }, (_, i) => ({ h: i + 1, t: geserHari(hariIni, i), v: null }))
+  if (!ada) {
+    return (
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h2>Rincian prediksi H+1 sampai H+15</h2>
+            <p className="muted">Tabel terisi otomatis setelah prediksi pertama dihitung</p>
+          </div>
+        </div>
+        <div className="empty"><p>Setiap baris akan memuat tanggal, nilai kWh, dan estimasi biaya untuk 15 hari ke depan.</p></div>
+      </section>
+    )
+  }
+  const baris = prediksi.map((p) => ({ h: p.horizon, t: p.tanggal_target, v: Number(p.prediksi_kwh) }))
   const maks = Math.max(...baris.map((b) => b.v ?? 0), 0.0001)
   const total = baris.reduce((a, b) => a + (b.v ?? 0), 0)
 

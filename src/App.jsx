@@ -48,7 +48,7 @@ export default function App() {
       <Live />
 
       <section className="kpis">
-        <Kpi label="Konsumsi tercatat" nilai={kwh(total, 2)} unit="kWh" sub={`${rp(total * TARIF)} dari ${sah.length} hari sah`} />
+        <Kpi label="Konsumsi tercatat" nilai={sah.length ? kwh(total, 2) : '-'} unit={sah.length ? 'kWh' : ''} sub={sah.length ? `${rp(total * TARIF)} dari ${sah.length} hari sah` : 'Menunggu hari sah pertama'} />
         <Kpi label="Rata-rata harian" nilai={rata == null ? '-' : kwh(rata, 2)} unit={rata == null ? '' : 'kWh'} sub={rata == null ? 'Menunggu hari sah pertama' : `Sekitar ${rp(rata * TARIF)} per hari`} />
         <Kpi tone="amber" label="Prediksi H+1" nilai={h1 ? kwh(h1.prediksi_kwh, 2) : '-'} unit={h1 ? 'kWh' : ''} sub={h1 ? `Untuk ${labelH1}` : 'Butuh 7 hari sah berurutan'} />
         <Kpi tone="amber" label="Prediksi 15 hari" nilai={prediksi.length ? kwh(total15, 1) : '-'} unit={prediksi.length ? 'kWh' : ''} sub={prediksi.length ? `Sekitar ${rp(total15 * TARIF)}` : 'Belum dihitung'} />
