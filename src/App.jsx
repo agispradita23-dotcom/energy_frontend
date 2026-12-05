@@ -38,7 +38,7 @@ export default function App() {
     <div className="shell">
       <header className="top">
         <div>
-          <h1>Monitoring Energi Rumah Tangga</h1>
+          <h1>Monitoring Energi Listrik Rumah Tangga</h1>
           <p className="muted">Perangkat {DEVICE_ID}, sensor PZEM-004T, data dikirim tiap 60 detik</p>
         </div>
       </header>

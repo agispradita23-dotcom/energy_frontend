@@ -20,7 +20,7 @@ export default function Timeline({ riwayat, prediksi, hariIni }) {
   const siap = hitungKesiapan(riwayat, hariIni)
   const hist = riwayat.slice(-rentang)
   const rows = hist.map((d) => ({
-    t: d.tanggal, aktual: d.sah === 1 && d.konsumsi_kwh != null ? Number(d.konsumsi_kwh) : null, anomali: d.anomali === 1,
+    t: d.tanggal, aktual: d.sah === 1 && d.konsumsi_kwh != null ? Number(d.konsumsi_kwh) : null, anomali: d.anomali === 1, perlu: d.perlu_cek === 1,
   }))
   prediksi.forEach((p) => rows.push({ t: p.tanggal_target, prediksi: Number(p.prediksi_kwh), h: p.horizon }))
   const dasar = prediksi[0]?.tanggal_dasar
@@ -34,7 +34,7 @@ export default function Timeline({ riwayat, prediksi, hariIni }) {
       <div className="panel-head">
         <div>
           <h2>Konsumsi harian dan prediksi 15 hari</h2>
-          <p className="muted">Garis tosca adalah data aktual, garis jingga putus-putus adalah prediksi WMA-7</p>
+          <p className="muted">Tosca adalah data aktual, jingga putus-putus adalah prediksi WMA-7, tepi merah menandai hari dengan konsumsi di atas batas wajar (perlu dicek)</p>
         </div>
         <div className="seg" role="group" aria-label="Rentang riwayat">
           {[14, 30, 60].map((n) => (
@@ -63,7 +63,7 @@ export default function Timeline({ riwayat, prediksi, hariIni }) {
               formatter={(v, n) => [`${kwh(v, 3)} kWh`, n === 'aktual' ? 'Aktual' : 'Prediksi']} labelStyle={{ color: '#8d9ab0' }} />
             {adaHariIni && <ReferenceLine x={hariIni} stroke="#8d9ab0" strokeDasharray="2 4" label={{ value: 'Hari ini', fill: '#8d9ab0', fontSize: 11, position: 'insideTopLeft' }} />}
             <Line dataKey="aktual" stroke="#35d6c0" strokeWidth={2.2} isAnimationActive={false}
-              dot={(p) => p.payload.aktual == null ? null : <circle key={p.index} cx={p.cx} cy={p.cy} r={p.payload.anomali ? 5 : 3} fill={p.payload.anomali ? '#f2645a' : '#35d6c0'} />} />
+              dot={(p) => { const r = p.payload; return r.aktual == null ? null : <circle key={p.index} cx={p.cx} cy={p.cy} r={r.anomali ? 5 : 3.5} fill={r.anomali ? '#f2645a' : '#35d6c0'} stroke={r.perlu ? '#f2645a' : 'none'} strokeWidth={2} /> }} />
             <Line dataKey="prediksi" stroke="#f6ad3c" strokeWidth={2.2} strokeDasharray="6 5" isAnimationActive={false} dot={{ r: 3, fill: '#f6ad3c', strokeWidth: 0 }} />
           </LineChart>
         </ResponsiveContainer>
