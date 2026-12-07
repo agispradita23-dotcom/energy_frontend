@@ -34,7 +34,7 @@ export default function Timeline({ riwayat, prediksi, hariIni }) {
       <div className="panel-head">
         <div>
           <h2>Konsumsi harian dan prediksi 15 hari</h2>
-          <p className="muted">Tosca adalah data aktual, jingga putus-putus adalah prediksi WMA-7, tepi merah menandai hari dengan konsumsi di atas batas wajar (perlu dicek)</p>
+          <p className="muted">Tosca adalah data aktual, jingga putus-putus adalah prediksi WMA-7, tepi merah menandai hari dengan konsumsi di atas 21,6 kWh (batas 900 VA x 24 jam, perlu dicek). Hari tidak sah dibiarkan kosong, bukan nol</p>
         </div>
         <div className="seg" role="group" aria-label="Rentang riwayat">
           {[14, 30, 60].map((n) => (

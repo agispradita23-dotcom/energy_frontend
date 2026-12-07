@@ -10,3 +10,4 @@ export const hariIniWIB = () => new Intl.DateTimeFormat('en-CA', { timeZone: WIB
 export const tgl = (s, o = { day: 'numeric', month: 'short' }) =>
   new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', ...o }).format(new Date(s + 'T12:00:00Z'))
 export const geserHari = (s, n) => new Date(new Date(s + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10)
+export const MULAI_DATA = import.meta.env.VITE_TANGGAL_MULAI_DATA || '2026-12-10'

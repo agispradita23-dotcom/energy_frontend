@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Live from './components/Live'
 import Timeline from './components/Timeline'
 import ForecastTable from './components/ForecastTable'
+import Progres from './components/Progres'
 import { ambilRiwayatHarian, ambilPrediksi, DEVICE_ID } from './api'
 import { TARIF, rp, kwh, hariIniWIB, tgl } from './util'
 
@@ -22,10 +23,18 @@ export default function App() {
   const hariIni = hariIniWIB()
 
   useEffect(() => {
-    // Hanya hari yang sudah selesai; hari tidak sah (konsumsi null) tidak dijumlahkan dan tidak dianggap nol
-    ambilRiwayatHarian(60).then((d) => setRiwayat(d.filter((x) => x.tanggal !== hariIni))).catch((e) => setGalat(e.message))
-    ambilPrediksi().then(setPrediksi).catch((e) => setGalat(e.message))
-  }, [hariIni])
+    // Polling 30 detik (Bab III.B.2). Hanya hari yang sudah selesai; hari tidak sah (konsumsi null) tidak dijumlahkan dan tidak dianggap nol
+    let batal = false
+    const muat = () => {
+      ambilRiwayatHarian(60).then((d) => { if (!batal) { setRiwayat(d.filter((x) => x.tanggal !== hariIniWIB())); setGalat(null) } }).catch((e) => !batal && setGalat(e.message))
+      ambilPrediksi().then((p) => !batal && setPrediksi(p)).catch((e) => !batal && setGalat(e.message))
+    }
+    const tick = () => document.visibilityState === 'visible' && muat()
+    muat()
+    const iv = setInterval(tick, 30000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { batal = true; clearInterval(iv); document.removeEventListener('visibilitychange', tick) }
+  }, [])
 
   const sah = riwayat.filter((d) => d.sah === 1 && d.konsumsi_kwh != null)
   const total = sah.reduce((a, d) => a + Number(d.konsumsi_kwh), 0)
@@ -54,13 +63,15 @@ export default function App() {
         <Kpi tone="amber" label="Prediksi 15 hari" nilai={prediksi.length ? kwh(total15, 1) : '-'} unit={prediksi.length ? 'kWh' : ''} sub={prediksi.length ? `Sekitar ${rp(total15 * TARIF)}` : 'Belum dihitung'} />
       </section>
 
+      <Progres riwayat={riwayat} hariIni={hariIni} />
+
       <div className="split">
         <Timeline riwayat={riwayat} prediksi={prediksi} hariIni={hariIni} />
         <ForecastTable prediksi={prediksi} hariIni={hariIni} />
       </div>
 
       <footer className="foot">
-        WMA-7 memberi bobot 1 sampai 7 pada tujuh hari sah terakhir (terbaru berbobot paling besar), lalu memprediksi secara rekursif. Hari sah berarti pembacaan akhir hari tercatat paling lama 5 menit sebelum pukul 24.00 WIB dan register tidak menurun. Biaya memakai tarif asumsi, bukan tagihan resmi.
+        WMA-7: tujuh konsumsi harian terakhir diberi bobot 7 (terbaru) sampai 1 (terlama), dibagi 28, lalu H+2 sampai H+15 dihitung rekursif. Hari sah: pembacaan akhir hari dan hari sebelumnya paling lama 5 menit sebelum pukul 24.00 WIB, register tidak menurun, dan tidak melebihi 21,6 kWh. Data dimuat ulang tiap 30 detik. Rentang hijau: tegangan 198 sampai 231 V (SPLN 1:1995), frekuensi 49,5 sampai 50,5 Hz (Aturan Jaringan), faktor daya minimal 0,85 (ambang biaya kVArh PLN). Ketiganya indikator tampilan, bukan kriteria validasi. Estimasi biaya memakai tarif R-1/TR 900 VA non-subsidi, belum termasuk pajak penerangan jalan dan komponen lain pada tagihan.
       </footer>
     </div>
   )

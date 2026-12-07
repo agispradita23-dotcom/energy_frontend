@@ -24,8 +24,8 @@ function Gauge({ g, nilai }) {
         <i className={'gauge-dot ' + (normal ? '' : 'warn')} style={{ left: pos(nilai) }} />
       </div>
       <div className="gauge-foot">
-        <span>{g.ok[0]} sampai {g.ok[1]}{g.unit && ' ' + g.unit}</span>
-        <span className={normal ? 'ok' : 'warn'}>{normal ? 'Normal' : 'Di luar rentang'}</span>
+        <span>{g.k === 'power_factor' ? `minimal ${g.ok[0]}` : `${g.ok[0]} sampai ${g.ok[1]}${g.unit ? ' ' + g.unit : ''}`}</span>
+        <span className={normal ? 'ok' : 'warn'}>{g.k === 'power_factor' ? (normal ? 'Di atas ambang' : 'Di bawah ambang') : (normal ? 'Normal' : 'Di luar rentang')}</span>
       </div>
     </div>
   )
@@ -39,7 +39,7 @@ function Status({ terakhir, error }) {
   if (error) return <span className="chip off"><i />Server tidak terjangkau</span>
   if (!terakhir) return <span className="chip"><i />Menunggu data</span>
   const detik = Math.max(0, Math.round((now - terakhir) / 1000))
-  const hidup = detik < 180
+  const hidup = detik < 300
   const teks = umur(detik)
   return <span className={'chip ' + (hidup ? 'on' : 'off')}><i />{hidup ? 'ESP32 online' : 'ESP32 tidak mengirim'}, data {teks}</span>
 }
@@ -63,7 +63,7 @@ export default function Live() {
   }, [])
 
   const now = data[data.length - 1]
-  const basi = now && Date.now() - waktuUTC(now.recorded_at).getTime() > 180000
+  const basi = now && Date.now() - waktuUTC(now.recorded_at).getTime() > 300000
   const seri = data.map((d) => ({ t: jam(waktuUTC(d.recorded_at)), w: Number(d.daya_aktif) }))
   const rata = seri.length ? seri.reduce((a, d) => a + d.w, 0) / seri.length : 0
   const puncak = seri.length ? Math.max(...seri.map((d) => d.w)) : 0
@@ -114,7 +114,7 @@ export default function Live() {
         {GAUGE.map((g) => <Gauge key={g.k} g={g} nilai={Number(now[g.k])} />)}
         <div className="pair">
           <div><span>Arus</span><b>{Number(now.arus).toFixed(3)}<small>A</small></b></div>
-          <div><span>Register kWh meter</span><b>{Number(now.energi).toFixed(3)}<small>kWh</small></b></div>
+          <div><span>Energi (register PZEM)</span><b>{Number(now.energi).toFixed(3)}<small>kWh</small></b></div>
         </div>
       </div>
     </section>

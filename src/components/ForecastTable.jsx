@@ -24,7 +24,7 @@ export default function ForecastTable({ prediksi, hariIni }) {
       <div className="panel-head">
         <div>
           <h2>Rincian prediksi H+1 sampai H+15</h2>
-          <p className="muted">{ada ? `Titik asal ${tgl(prediksi[0].tanggal_dasar, { day: 'numeric', month: 'long' })}, tarif asumsi ${rp(TARIF)} per kWh` : 'Tanggal di bawah adalah perkiraan, prediksi belum dihitung'}</p>
+          <p className="muted">{ada ? `Hari asal (H) ${tgl(prediksi[0].tanggal_dasar, { day: 'numeric', month: 'long' })}, tarif R-1/TR 900 VA non-subsidi ${rp(TARIF)} per kWh` : 'Tanggal di bawah adalah perkiraan, prediksi belum dihitung'}</p>
         </div>
       </div>
       <div className="ftable">
