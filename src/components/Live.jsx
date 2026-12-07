@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { ambilPembacaan } from '../api'
 import { waktuUTC, jam } from '../util'
@@ -50,20 +50,34 @@ export default function Live() {
   const [, setN] = useState(0)
   useEffect(() => { const t = setInterval(() => setN((n) => n + 1), 10000); return () => clearInterval(t) }, [])
 
+  // Mengembalikan stempel waktu pembacaan terbaru (ms), atau null
+  const muat = useCallback(() => ambilPembacaan(60)
+    .then((r) => { const d = [...r].reverse(); setData(d); setError(null); return d.length ? waktuUTC(d[d.length - 1].recorded_at).getTime() : null })
+    .catch((e) => { setError(e.message); return null }), [])
+
+  // Polling dasar 30 detik
   useEffect(() => {
-    let batal = false
-    const muat = () => ambilPembacaan(60)
-      .then((r) => { if (!batal) { setData([...r].reverse()); setError(null) } })
-      .catch((e) => { if (!batal) setError(e.message) })
     const tick = () => document.visibilityState === 'visible' && muat()
     muat()
     const iv = setInterval(tick, REFRESH_MS)
     document.addEventListener('visibilitychange', tick)
-    return () => { batal = true; clearInterval(iv); document.removeEventListener('visibilitychange', tick) }
-  }, [])
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', tick) }
+  }, [muat])
 
   const now = data[data.length - 1]
   const basi = now && Date.now() - waktuUTC(now.recorded_at).getTime() > 300000
+
+  // Ambil ulang saat pembacaan berikutnya diperkirakan tiba (61 detik setelah yang terakhir),
+  // lalu ulangi tiap 4 detik sampai maksimal 8 kali bila belum masuk. Setelah itu polling dasar yang melanjutkan.
+  const terakhir = now ? waktuUTC(now.recorded_at).getTime() : null
+  useEffect(() => {
+    if (!terakhir) return
+    let batal = false, t
+    const coba = (n) => (document.visibilityState === 'visible' ? muat() : Promise.resolve(null))
+      .then((baru) => { if (!batal && baru === terakhir && n < 8) t = setTimeout(() => coba(n + 1), 4000) })
+    t = setTimeout(() => coba(0), Math.max(500, terakhir + 61000 - Date.now()))
+    return () => { batal = true; clearTimeout(t) }
+  }, [terakhir, muat])
   const seri = data.map((d) => ({ t: jam(waktuUTC(d.recorded_at)), w: Number(d.daya_aktif) }))
   const rata = seri.length ? seri.reduce((a, d) => a + d.w, 0) / seri.length : 0
   const puncak = seri.length ? Math.max(...seri.map((d) => d.w)) : 0
