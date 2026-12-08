@@ -3,7 +3,7 @@
 // Terpisah dari komponen UI agar mudah diuji/diganti tanpa menyentuh
 // logika tampilan. Base URL dapat diubah via .env (VITE_API_BASE_URL)
 // tanpa mengubah kode -- penting saat pindah dari backend lokal ke
-// Koyeb nanti.
+// Vercel nanti.
 // =====================================================================
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'

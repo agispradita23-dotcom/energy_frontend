@@ -71,7 +71,7 @@ export default function App() {
       </div>
 
       <footer className="foot">
-        WMA-7: tujuh konsumsi harian terakhir diberi bobot 7 (terbaru) sampai 1 (terlama), dibagi 28, lalu H+2 sampai H+15 dihitung rekursif. Hari sah: pembacaan akhir hari dan hari sebelumnya paling lama 5 menit sebelum pukul 24.00 WIB, register tidak menurun, dan tidak melebihi 21,6 kWh. Data dimuat ulang tiap 30 detik. Rentang hijau: tegangan 198 sampai 231 V (SPLN 1:1995), frekuensi 49,5 sampai 50,5 Hz (Aturan Jaringan), faktor daya minimal 0,85 (ambang biaya kVArh PLN). Ketiganya indikator tampilan, bukan kriteria validasi. Estimasi biaya memakai tarif R-1/TR 900 VA non-subsidi, belum termasuk pajak penerangan jalan dan komponen lain pada tagihan.
+        WMA-7: tujuh konsumsi harian terakhir diberi bobot 7 (terbaru) sampai 1 (terlama), dibagi 28, lalu H+2 sampai H+15 dihitung rekursif. Hari sah: pembacaan akhir hari dan hari sebelumnya paling lama 5 menit sebelum pukul 24.00 WIB, dan register tidak menurun. Hari dengan konsumsi di atas 21,6 kWh (900 VA × 24 jam) tetap dihitung tetapi ditandai untuk diperiksa. Data dimuat ulang tiap 30 detik. Rentang hijau: tegangan 198 sampai 231 V (SPLN 1:1995), frekuensi 49,5 sampai 50,5 Hz (Aturan Jaringan), faktor daya minimal 0,85 (ambang biaya kVArh PLN). Ketiganya indikator tampilan, bukan kriteria validasi. Estimasi biaya memakai tarif R-1/TR 900 VA non-subsidi, belum termasuk pajak penerangan jalan dan komponen lain pada tagihan.
       </footer>
     </div>
   )
